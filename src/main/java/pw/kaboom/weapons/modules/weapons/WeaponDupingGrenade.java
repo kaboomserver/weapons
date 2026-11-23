@@ -1,10 +1,7 @@
 package pw.kaboom.weapons.modules.weapons;
 
 import net.kyori.adventure.text.Component;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Sound;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -16,9 +13,11 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import pw.kaboom.weapons.Main;
 
-import java.util.List;
-
 public sealed class WeaponDupingGrenade implements Weapon, Listener permits WeaponGrenade {
+    protected static final NamespacedKey PROJECTILE_KEY = new NamespacedKey(
+            Main.plugin(),
+            "dupinggrenade_projectile"
+    );
     private static final float EXPLOSION_POWER = 6;
 
     @Override
@@ -32,9 +31,9 @@ public sealed class WeaponDupingGrenade implements Weapon, Listener permits Weap
         weapon.editMeta(meta -> {
             meta.displayName(Component.text("Duplicating Grenade"));
             meta.getPersistentDataContainer().set(
-                    Main.getPdcKey(),
-                    PersistentDataType.LIST.strings(),
-                    List.of(getKey())
+                    PROJECTILE_KEY,
+                    PersistentDataType.BYTE,
+                    (byte) 1
             );
         });
         return weapon;
@@ -44,10 +43,9 @@ public sealed class WeaponDupingGrenade implements Weapon, Listener permits Weap
     public boolean rightClick(final Player player) {
         final Location eyeLocation = player.getEyeLocation();
 
-        final Egg egg = player.launchProjectile(Egg.class, null, projectile -> {
-            projectile.getPersistentDataContainer()
-                    .set(Main.getPdcKey(), PersistentDataType.LIST.strings(), List.of(getKey()));
-            projectile.setShooter(player);
+        player.launchProjectile(Egg.class, null, egg -> {
+            egg.getPersistentDataContainer().set(PROJECTILE_KEY, PersistentDataType.BYTE, (byte) 1);
+            egg.setShooter(player);
         });
 
         final World world = player.getWorld();
@@ -76,9 +74,7 @@ public sealed class WeaponDupingGrenade implements Weapon, Listener permits Weap
         }
     }
 
-    private boolean isGrenade(final Projectile projectile) {
-        final List<String> maybeWeapon = projectile.getPersistentDataContainer()
-                .get(Main.getPdcKey(), PersistentDataType.LIST.strings());
-        return maybeWeapon != null && maybeWeapon.contains(getKey());
+    protected boolean isGrenade(final Projectile projectile) {
+        return projectile.getPersistentDataContainer().has(PROJECTILE_KEY, PersistentDataType.BYTE);
     }
 }

@@ -1,10 +1,7 @@
 package pw.kaboom.weapons.modules.weapons;
 
 import net.kyori.adventure.text.Component;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Sound;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -21,7 +18,12 @@ public final class WeaponArcher implements Weapon, Listener {
     private static final int ARROW_COUNT = 20;
     private static final int SPREAD = 15;
     private static final double ARROW_SPEED = 8;
+    @Deprecated
     private static final Component ARROW_NAME = Component.text("WeaponArcherArrow");
+    private static final NamespacedKey PROJECTILE_KEY = new NamespacedKey(
+            Main.plugin(),
+            "archer_projectile"
+    );
 
     @Override
     public String getKey() {
@@ -60,7 +62,7 @@ public final class WeaponArcher implements Weapon, Listener {
                     SpectralArrow.class,
                     entity -> {
                         entity.getPersistentDataContainer()
-                                .set(Main.getPdcKey(), PersistentDataType.STRING, getKey());
+                                .set(PROJECTILE_KEY, PersistentDataType.BYTE, (byte) 1);
                         entity.setShooter(player);
                         entity.setVelocity(randomDirection);
                     }
@@ -84,9 +86,7 @@ public final class WeaponArcher implements Weapon, Listener {
 
         final Projectile projectile = event.getEntity();
 
-        final String maybeWeapon = projectile.getPersistentDataContainer()
-                .get(Main.getPdcKey(),PersistentDataType.STRING);
-        if (maybeWeapon!=null&&!maybeWeapon.equals(getKey())) {
+        if (!projectile.getPersistentDataContainer().has(PROJECTILE_KEY)) {
             return;
         }
 

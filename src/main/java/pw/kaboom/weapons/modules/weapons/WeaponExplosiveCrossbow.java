@@ -2,11 +2,9 @@ package pw.kaboom.weapons.modules.weapons;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.destroystokyo.paper.event.server.ServerTickStartEvent;
+import com.google.errorprone.annotations.DoNotCall;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
@@ -32,6 +30,10 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class WeaponExplosiveCrossbow implements Weapon, Listener {
     private static final int PARTICLE_OFFSET = 2;
     private static final float EXPLOSION_POWER = 4.9f;
+    private static final NamespacedKey PROJECTILE_KEY = new NamespacedKey(
+            Main.plugin(),
+            "explosivecrossbow_projectile"
+    );
 
     private final List<Projectile> explosiveProjectiles = new ArrayList<>();
 
@@ -68,6 +70,7 @@ public final class WeaponExplosiveCrossbow implements Weapon, Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
+    @DoNotCall
     private void onShootArrow(final ProjectileLaunchEvent event) {
         if (event.isCancelled()) {
             return;
@@ -89,16 +92,17 @@ public final class WeaponExplosiveCrossbow implements Weapon, Listener {
             return;
         }
 
-        projectile.customName(Component.text("WeaponExplosiveArrow"));
+        projectile.getPersistentDataContainer()
+                .set(PROJECTILE_KEY, PersistentDataType.BYTE, (byte) 1);
         explosiveProjectiles.add(projectile);
     }
 
     @EventHandler
-    private void onProjectileHit(final ProjectileHitEvent event) {
+    @DoNotCall
+    public void onProjectileHit(final ProjectileHitEvent event) {
         final Projectile projectile = event.getEntity();
-        final Component customName = projectile.customName();
 
-        if (!Component.text("WeaponExplosiveArrow").equals(customName)) {
+        if (!projectile.getPersistentDataContainer().has(PROJECTILE_KEY)) {
             return;
         }
 
@@ -119,7 +123,8 @@ public final class WeaponExplosiveCrossbow implements Weapon, Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    private void onEntityDestroy(final EntityRemoveFromWorldEvent event) {
+    @DoNotCall
+    public void onEntityDestroy(final EntityRemoveFromWorldEvent event) {
         final Entity entity = event.getEntity();
 
         if (!(entity instanceof final Projectile projectile)) {
@@ -130,7 +135,8 @@ public final class WeaponExplosiveCrossbow implements Weapon, Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    private void onTickStart(final ServerTickStartEvent event) {
+    @DoNotCall
+    public void onTickStart(final ServerTickStartEvent event) {
         final ThreadLocalRandom random = ThreadLocalRandom.current();
 
         for (final Projectile projectile : explosiveProjectiles) {

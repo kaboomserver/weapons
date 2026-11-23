@@ -46,9 +46,10 @@ public final class WeaponSniper implements Weapon {
         final Location eyeLocation = player.getEyeLocation();
         final Vector velocity = eyeLocation.getDirection().multiply(SNOWBALL_SPEED);
 
-        final Snowball snowball = player.launchProjectile(Snowball.class);
-        snowball.setShooter(player);
-        snowball.setVelocity(velocity);
+        player.launchProjectile(Snowball.class, null, snowball -> {
+            snowball.setShooter(player);
+            snowball.setVelocity(velocity);
+        });
 
         final World world = player.getWorld();
         final float volume = 1.0F;

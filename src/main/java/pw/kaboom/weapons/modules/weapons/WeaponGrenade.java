@@ -1,8 +1,9 @@
 package pw.kaboom.weapons.modules.weapons;
 
+import com.google.errorprone.annotations.DoNotCall;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
-import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Egg;
@@ -24,7 +25,7 @@ public final class WeaponGrenade extends WeaponDupingGrenade implements Weapon, 
 
     @Override
     public ItemStack getItemStack() {
-        final ItemStack weapon = ItemStack.of(Material.EGG);
+        final ItemStack weapon = super.getItemStack();
         weapon.editMeta(meta -> {
             meta.displayName(Component.text("Grenade"));
             meta.getPersistentDataContainer().set(
@@ -40,9 +41,14 @@ public final class WeaponGrenade extends WeaponDupingGrenade implements Weapon, 
     public boolean rightClick(final Player player) {
         final Location eyeLocation = player.getEyeLocation();
 
-        final Egg egg = player.launchProjectile(Egg.class);
-        egg.customName(Component.text("WeaponGrenade"));
-        egg.setShooter(player);
+        player.launchProjectile(Egg.class, null, entity -> {
+            entity.setShooter(player);
+            entity.getPersistentDataContainer().set(
+                    PROJECTILE_KEY,
+                    PersistentDataType.BYTE,
+                    (byte) 1
+            );
+        });
 
         final World world = player.getWorld();
         final float volume = 1.0F;
@@ -54,8 +60,11 @@ public final class WeaponGrenade extends WeaponDupingGrenade implements Weapon, 
 
     @Override
     @EventHandler
+    @DoNotCall
     void onProjectileHit(final ProjectileHitEvent event) {
         super.onProjectileHit(event);
-        event.getEntity().remove();
+        if (isGrenade(event.getEntity())) {
+            event.getEntity().remove();
+        }
     }
 }

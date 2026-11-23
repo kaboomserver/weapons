@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class Main extends JavaPlugin {
+    private static Main plugin;
     private static NamespacedKey pdcKey;
     private final Map<String, Weapon> weapons = new LinkedHashMap<>(12);
 
@@ -29,12 +30,17 @@ public final class Main extends JavaPlugin {
         return pdcKey;
     }
 
+    public static Main plugin() {
+        return plugin;
+    }
+
     public Map<String, Weapon> getWeapons() {
         return Collections.unmodifiableMap(weapons);
     }
 
     @Override
     public void onLoad() {
+        plugin = this;
         pdcKey = new NamespacedKey(this, "weapon");
     }
 
@@ -46,8 +52,10 @@ public final class Main extends JavaPlugin {
                 new WeaponArcher(),
                 new WeaponArmageddon(),
                 new WeaponBlobinator(),
+                new WeaponCannon(),
                 new WeaponDupingGrenade(),
                 new WeaponExplosiveCrossbow(),
+                new WeaponGrasper(),
                 new WeaponGrenade(),
                 new WeaponLaser(),
                 new WeaponLightningStick(),

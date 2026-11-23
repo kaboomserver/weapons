@@ -1,10 +1,7 @@
 package pw.kaboom.weapons.modules.weapons;
 
 import net.kyori.adventure.text.Component;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Sound;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -17,6 +14,10 @@ import pw.kaboom.weapons.Main;
 import java.util.List;
 
 public final class WeaponArmageddon implements Weapon, Listener {
+    private static final NamespacedKey PROJECTILE_KEY = new NamespacedKey(
+            Main.plugin(),
+            "armageddon_projectile"
+    );
     private static final int MIN = -12;
     private static final int MAX = 12;
     private static final int SPACING = 4;
@@ -62,11 +63,9 @@ public final class WeaponArmageddon implements Weapon, Listener {
                         entity.setShooter(player);
                         entity.setYield(YIELD);
                         entity.getPersistentDataContainer()
-                                .set(Main.getPdcKey(), PersistentDataType.STRING, getKey());
+                                .set(PROJECTILE_KEY, PersistentDataType.BYTE, (byte) 1);
                     }
             );
-
-            fireball.customName(Component.text("WeaponArmageddonCharge"));
         }
 
         final Location eyeLocation = player.getEyeLocation();
@@ -86,9 +85,7 @@ public final class WeaponArmageddon implements Weapon, Listener {
         }
 
         final Projectile projectile = event.getEntity();
-        final String maybeWeapon = projectile.getPersistentDataContainer().get(Main.getPdcKey(),
-                PersistentDataType.STRING);
-        if (maybeWeapon != null && maybeWeapon.equals(getKey())) {
+        if (!projectile.getPersistentDataContainer().has(PROJECTILE_KEY)) {
             return;
         }
 

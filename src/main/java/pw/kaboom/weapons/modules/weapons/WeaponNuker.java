@@ -42,10 +42,11 @@ public final class WeaponNuker implements Weapon {
         final Location eyeLocation = player.getEyeLocation();
         final Vector velocity = eyeLocation.getDirection().multiply(FIREBALL_SPEED);
 
-        final Fireball fireball = player.launchProjectile(Fireball.class);
-        fireball.setShooter(player);
-        fireball.setVelocity(velocity);
-        fireball.setYield(YIELD);
+        player.launchProjectile(Fireball.class, null, entity -> {
+            entity.setShooter(player);
+            entity.setVelocity(velocity);
+            entity.setYield(YIELD);
+        });
 
         final World world = player.getWorld();
         final float volume = 0.9F;

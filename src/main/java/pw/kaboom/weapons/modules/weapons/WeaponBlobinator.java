@@ -1,10 +1,7 @@
 package pw.kaboom.weapons.modules.weapons;
 
 import net.kyori.adventure.text.Component;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Sound;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.EntityType;
@@ -24,6 +21,10 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class WeaponBlobinator implements Weapon, Listener {
+    private static final NamespacedKey PROJECTILE_KEY = new NamespacedKey(
+            Main.plugin(),
+            "blobinator_projectile"
+    );
     private static final Set<BlockFace> BLOCK_FACES = Set.of(
             BlockFace.NORTH,
             BlockFace.SOUTH,
@@ -77,10 +78,12 @@ public final class WeaponBlobinator implements Weapon, Listener {
         final Location eyeLocation = player.getEyeLocation();
         final Vector velocity = eyeLocation.getDirection().multiply(8);
 
-        final Snowball snowball = player.launchProjectile(Snowball.class);
-        snowball.customName(Component.text("WeaponBlobinatorBall"));
-        snowball.setShooter(player);
-        snowball.setVelocity(velocity);
+        player.launchProjectile(Snowball.class, null, snowball -> {
+            snowball.getPersistentDataContainer()
+                    .set(PROJECTILE_KEY, PersistentDataType.BYTE, (byte) 1);
+            snowball.setShooter(player);
+            snowball.setVelocity(velocity);
+        });
 
         final World world = player.getWorld();
         final float volume = 1.0F;
@@ -91,7 +94,7 @@ public final class WeaponBlobinator implements Weapon, Listener {
     }
 
     private void createBlobSplash(final World world, final int x, final int y, final int z,
-                                  final Block hitBlock, final Material color) {
+            final Block hitBlock, final Material color) {
         final Location blockLocation = hitBlock.getLocation().add(x, y, z);
 
         if (blockLocation.distance(hitBlock.getLocation()) <= RADIUS) {
@@ -118,7 +121,7 @@ public final class WeaponBlobinator implements Weapon, Listener {
         final Block hitBlock = event.getHitBlock();
         final Projectile projectile = event.getEntity();
 
-        if (!Component.text("WeaponBlobinatorBall").equals(projectile.customName())) {
+        if (!projectile.getPersistentDataContainer().has(PROJECTILE_KEY)) {
             return;
         }
 

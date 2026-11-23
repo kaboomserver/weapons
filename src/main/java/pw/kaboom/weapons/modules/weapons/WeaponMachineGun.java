@@ -1,18 +1,10 @@
 package pw.kaboom.weapons.modules.weapons;
 
 import com.destroystokyo.paper.event.server.ServerTickStartEvent;
+import com.google.errorprone.annotations.DoNotCall;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Sound;
-import org.bukkit.World;
-import org.bukkit.entity.Arrow;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.EntityType;
-import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Player;
-import org.bukkit.entity.Projectile;
+import org.bukkit.*;
+import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -24,17 +16,17 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import pw.kaboom.weapons.Main;
 
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 public final class WeaponMachineGun implements Weapon, Listener {
     private static final int MAX_BULLET_COUNT = 20;
     private static final int POTION_DURATION = 90000;
     private static final int POTION_AMPLIFIER = 3;
     private static final double BULLET_SPEED = 12;
+    private static final NamespacedKey PROJECTILE_KEY = new NamespacedKey(
+            Main.plugin(),
+            "machinegun_projectile"
+    );
 
     private final Map<UUID, Integer> activeFiring = new HashMap<>();
 
@@ -65,14 +57,15 @@ public final class WeaponMachineGun implements Weapon, Listener {
 
     /* Make shooter invulnerable to weapon projectiles */
     @EventHandler
-    private void onProjectileHit(final ProjectileHitEvent event) {
+    @DoNotCall
+    public void onProjectileHit(final ProjectileHitEvent event) {
         if (event.getEntityType() != EntityType.ARROW) {
             return;
         }
 
         final Projectile projectile = event.getEntity();
 
-        if (!Component.text("WeaponMachineGunBullet").equals(projectile.customName())) {
+        if (!projectile.getPersistentDataContainer().has(PROJECTILE_KEY)) {
             return;
         }
 
@@ -88,7 +81,7 @@ public final class WeaponMachineGun implements Weapon, Listener {
                 && ((Player) projectile.getShooter()).getUniqueId().equals(
                 collidedWith.getUniqueId())) {
             event.setCancelled(true);
-        } else if (collidedWith instanceof LivingEntity) {
+        } else if (collidedWith instanceof final LivingEntity entity) {
             final boolean ambient = true;
             final boolean particles = false;
 
@@ -100,12 +93,13 @@ public final class WeaponMachineGun implements Weapon, Listener {
                     particles
             );
 
-            ((LivingEntity) collidedWith).addPotionEffect(harm);
+            entity.addPotionEffect(harm);
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    private void onTickStart(final ServerTickStartEvent event) {
+    @DoNotCall
+    public void onTickStart(final ServerTickStartEvent event) {
         if (activeFiring.isEmpty()) {
             return;
         }
@@ -128,13 +122,15 @@ public final class WeaponMachineGun implements Weapon, Listener {
             final Vector velocity = eyeLocation.getDirection().multiply(BULLET_SPEED);
 
             world.getChunkAtAsync(eyeLocation).thenAccept(_ -> {
-                final Arrow arrow = player.launchProjectile(Arrow.class);
+                player.launchProjectile(Arrow.class, null, arrow -> {
+                    arrow.setShooter(player);
+                    arrow.setVelocity(velocity);
+                    arrow.getPersistentDataContainer()
+                            .set(PROJECTILE_KEY, PersistentDataType.BYTE, (byte) 1);
+                });
+
                 final float volume = 1.0F;
                 final float pitch = 63.0F;
-
-                arrow.customName(Component.text("WeaponMachineGunBullet"));
-                arrow.setShooter(player);
-                arrow.setVelocity(velocity);
 
                 world.playSound(eyeLocation, Sound.ENTITY_GENERIC_EXPLODE, volume, pitch);
             });
