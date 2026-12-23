@@ -62,6 +62,7 @@ public final class WeaponGrenade implements Listener {
                 final float power = 6;
 
                 world.createExplosion(location, power);
+                projectile.remove();
             }
         }
     }
